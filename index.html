@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Whisperwood</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=IM+Fell+English:ital@0;1&display=swap');
+    :root { --gold:#d4bd79; --ink:#162017; --parchment:#d9cba7; }
+    * { box-sizing:border-box; } html,body,#game { width:100%; height:100%; margin:0; overflow:hidden; }
+    body { background:#10180f; color:#eee7ce; font-family:'IM Fell English', Georgia, serif; }
+    canvas { display:block; }
+    #game { position:relative; }
+    #vignette { position:absolute; inset:0; pointer-events:none; box-shadow:inset 0 0 130px 45px rgba(7,10,7,.78); z-index:2; }
+    #hud { position:absolute; inset:0; pointer-events:none; z-index:5; }
+    .panel { background:linear-gradient(135deg,rgba(24,35,24,.95),rgba(10,17,12,.96)); border:1px solid rgba(212,189,121,.45); box-shadow:0 8px 25px rgba(0,0,0,.45),inset 0 0 20px rgba(212,189,121,.04); }
+    #top-left { position:absolute; left:22px; top:20px; display:flex; align-items:center; gap:12px; }
+    #portrait { width:64px;height:64px;border-radius:50%;border:2px solid var(--gold);background:radial-gradient(circle at 50 35%,#cfb48b 0 12%,#4c3227 13% 22%,#263c2d 23% 55%,#101510 56%); box-shadow:0 4px 18px #000; }
+    #bars { width:230px; }
+    .level { font-family:Cinzel;font-size:10px;letter-spacing:1.5px;color:var(--gold);margin-bottom:5px; }
+    .bar { height:12px;margin:4px 0;background:#090d09;border:1px solid #4c4a34;border-radius:2px;overflow:hidden; }
+    .bar > i { display:block;height:100%;box-shadow:0 0 8px currentColor;transition:width .25s; }
+    #hp i { width:100%;background:linear-gradient(90deg,#7e3028,#be5745);color:#b54c3d; }
+    #xp i { width:18%;background:linear-gradient(90deg,#8e7a3e,#dac36d);color:#dac36d; }
+    #minimap-wrap { position:absolute; right:22px; top:20px; width:178px;height:178px;border-radius:50%;overflow:hidden;border:3px double rgba(212,189,121,.65);background:#1a2618;box-shadow:0 8px 24px rgba(0,0,0,.6); }
+    #minimap { width:178px;height:178px; }
+    #compass { position:absolute;left:50%;top:18px;transform:translateX(-50%);font-family:Cinzel;font-size:10px;color:#e3d49e;letter-spacing:5px;text-shadow:0 2px 3px #000; }
+    #quest { position:absolute;right:24px;top:212px;width:260px;padding:13px 16px 12px; }
+    #quest h3 { margin:0 0 7px;font-family:Cinzel;font-size:11px;color:var(--gold);letter-spacing:1.2px;text-transform:uppercase; }
+    #quest p { margin:3px 0;font-size:15px;line-height:1.25;color:#ded3b3; }
+    #quest small { color:#9da58a; }
+    #bottom { position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:end;gap:8px; }
+    .slot { width:58px;height:58px;border:1px solid rgba(212,189,121,.55);background:rgba(13,20,14,.88);display:flex;align-items:center;justify-content:center;position:relative;font-family:Cinzel;font-size:23px;color:#d8c17b;box-shadow:inset 0 0 13px rgba(0,0,0,.8); }
+    .slot kbd { position:absolute;bottom:3px;right:5px;font-size:9px;color:#aaa; }
+    .slot.active { border-color:#f1d98a;transform:translateY(-5px);box-shadow:0 0 12px rgba(212,189,121,.25); }
+    #prompt { position:absolute;left:50%;bottom:92px;transform:translateX(-50%);padding:7px 12px;font-size:16px;color:#f1dfad;background:rgba(9,13,9,.82);border:1px solid rgba(212,189,121,.35);opacity:0;transition:.15s; }
+    #prompt.show { opacity:1; }
+    #dialogue { position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:min(700px,calc(100% - 40px));padding:18px 24px;display:none; }
+    #dialogue.show { display:block; }
+    #dialogue h2 { font-family:Cinzel;margin:0 0 8px;color:var(--gold);font-size:15px; }
+    #dialogue p { margin:0;font-size:17px;line-height:1.35; }
+    #controls { position:absolute;left:22px;bottom:22px;font-size:11px;color:#aaa78f;line-height:1.7;text-shadow:0 1px 2px #000; }
+    #touch { display:none;position:absolute;inset:0;pointer-events:none;z-index:8; }
+    .stick { position:absolute;left:25px;bottom:30px;width:120px;height:120px;border:1px solid rgba(224,211,159,.35);border-radius:50%;pointer-events:auto;background:rgba(20,30,20,.25); }
+    .stick:after { content:'';position:absolute;width:48px;height:48px;left:36px;top:36px;border-radius:50%;background:rgba(224,211,159,.28);border:1px solid rgba(224,211,159,.45); }
+    .touch-action { position:absolute;right:28px;bottom:35px;width:72px;height:72px;border-radius:50%;pointer-events:auto;border:1px solid rgba(224,211,159,.5);background:rgba(50,60,35,.35);display:flex;align-items:center;justify-content:center;font-family:Cinzel;color:#ddd09b; }
+    @media(max-width:700px),(pointer:coarse) { #controls{display:none} #top-left{left:10px;top:10px;transform:scale(.78);transform-origin:left top} #minimap-wrap,#quest{right:10px;transform:scale(.72);transform-origin:right top} #quest{top:145px;transform-origin:right top} #touch{display:block} #bottom{bottom:8px} .slot{width:48px;height:48px} }
+  </style>
+</head>
+<body>
+<div id="game"><div id="hud">
+  <div id="top-left"><div id="portrait"></div><div id="bars"><div class="level">ELDER • LVL 3</div><div id="hp" class="bar"><i></i></div><div id="xp" class="bar"><i></i></div></div></div>
+  <div id="compass">W　　N　　E</div>
+  <div id="minimap-wrap"><canvas id="minimap" width="178" height="178"></canvas></div>
+  <div id="quest" class="panel"><h3>Chapter I</h3><p>Whispers in the Wood</p><small id="questText">Find the injured ranger</small></div>
+  <div id="bottom"><div class="slot active">⚔<kbd>1</kbd></div><div class="slot">◆<kbd>2</kbd></div><div class="slot">✦<kbd>3</kbd></div><div class="slot">▰<kbd>4</kbd></div></div>
+  <div id="prompt"></div>
+  <div id="dialogue" class="panel"><h2 id="dialogueName">THERON, THE RANGER</h2><p id="dialogueText"></p></div>
+  <div id="controls">WASD Move　　·　　SPACE Attack　　·　　E Interact</div>
+  <div id="touch"><div class="stick" id="stick"></div><div class="touch-action" id="attack">⚔</div></div>
+</div><div id="vignette"></div></div>
+<script type="module" src="/src.js"></script>
+</body></html>
